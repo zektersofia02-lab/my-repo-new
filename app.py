@@ -39,6 +39,14 @@ app.register_blueprint(api_v2)
 def index():
     return render_template('index.html', title='Головна')
 
+@app.route("/health")
+def health():
+    return {"status": "ok"}, 200
+
+
+if __name__ == "__main__":
+    app.run(host="0.0.0.0", port=5000, debug=False)
+
 
 @app.route('/about')
 def about():
