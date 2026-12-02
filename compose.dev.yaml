@@ -1,0 +1,19 @@
+
+
+services:
+  web:
+    build: .
+    image: my-flask-app:dev
+    container_name: flask_web_dev
+    restart: unless-stopped
+    ports:
+      - "5000:5000"
+    environment:
+      - FLASK_DEBUG=1
+    volumes:
+      - .:/app
+      - sqlite_data:/app/data
+    command: python app.py
+
+volumes:
+  sqlite_data:

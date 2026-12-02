@@ -9,10 +9,10 @@ WORKDIR /build
 # Спочатку копіюємо лише requirements.txt — для ефективного кешування шарів
 COPY requirements.txt .
 
-# Якщо для окремих пакетів потрібні компілятори/системні бібліотеки,
-# встановлюємо їх та одразу чистимо кеш apt у межах одного RUN-шару:
+# Встановлюємо системні залежності (включно з curl для HEALTHCHECK), 
+# створюємо віртуальне середовище та ставимо бібліотеки:
 RUN apt-get update && \
-    apt-get install -y --no-install-recommends build-essential && \
+    apt-get install -y --no-install-recommends build-essential curl && \
     python -m venv /opt/venv && \
     /opt/venv/bin/pip install --no-cache-dir --upgrade pip && \
     /opt/venv/bin/pip install --no-cache-dir -r requirements.txt && \
@@ -30,6 +30,10 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 WORKDIR /app
 
+# Копіюємо curl із білдера, щоб перевірка здоров'я працювала в рантаймі
+COPY --from=builder /usr/bin/curl /usr/bin/curl
+COPY --from=builder /usr/lib/*-linux-gnu /usr/lib/
+
 # Копіюємо готове віртуальне середовище з етапу збірки
 COPY --from=builder /opt/venv /opt/venv
 
@@ -41,9 +45,9 @@ COPY . .
 
 EXPOSE 5000
 
-# Перевірка працездатності через Python (у slim-образі зазвичай немає curl/wget)
+# Перевірка працездатності через зручний та надійний curl
 HEALTHCHECK --interval=30s --timeout=3s --start-period=10s --retries=3 \
-  CMD python -c "import urllib.request; urllib.request.urlopen('http://localhost:5000/health')" || exit 1
+  CMD curl -f http://localhost:5000/ || exit 1
 
-# Команда запуску (за потреби Учасник 3 може перевизначити її в compose.yaml на gunicorn)
+# Команда запуску
 CMD ["python", "app.py"]
