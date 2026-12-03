@@ -1,49 +1,69 @@
-from flask import Flask, render_template, request, redirect, url_for, jsonify
-from flasgger import Swagger  # <--- Додаємо Swagger (для документації /apidocs/)
+import os
 import sqlite3
+from flask import Flask, render_template, jsonify, request, redirect, url_for
+from flasgger import Swagger
+from flask_cors import CORS
 
 from models import init_db, close_db
 from routes.shop import shop_bp
 from routes.admin import admin_bp
-from routes.v1 import api_v1  # <--- Новий Blueprint версії API v1
-from routes.v2 import api_v2  # <--- Новий Blueprint версії API v2
+from routes.v1 import api_v1
+from routes.v2 import api_v2
 
 app = Flask(__name__)
 
-from flask_cors import CORS
+app.secret_key = os.environ.get('SECRET_KEY', 'super-secret-key-12345')
+app.config['SECRET_KEY'] = app.secret_key
 
 CORS(app, resources={r"/api/*": {"origins": "*"}})
 
-# ДОДАЄМО СЕКРЕТНИЙ КЛЮЧ ДЛЯ РОБОТИ ПОВІДОМЛЕНЬ ТА СЕСІЙ
-app.secret_key = 'super-secret-key-12345'
+db_path = os.environ.get('DATABASE_PATH', '/app/data/database.db')
+db_dir = os.path.dirname(db_path)
+if db_dir:
+    os.makedirs(db_dir, exist_ok=True)
 
-app.config['DATABASE'] = 'db.sqlite'
+app.config['DATABASE_PATH'] = db_path
+app.config['DATABASE'] = db_path
 
-# Ініціалізація бази даних
 init_db(app)
 app.teardown_appcontext(close_db)
 
-# Підключаємо Swagger UI (буде доступний за адресою /apidocs/)
 swagger = Swagger(app)
 
-# Реєструємо існуючі маршрути
-app.register_blueprint(shop_bp) 
+app.register_blueprint(shop_bp)
 app.register_blueprint(admin_bp)
-
-# Реєструємо версії REST API (/api/v1/... та /api/v2/...)
 app.register_blueprint(api_v1)
 app.register_blueprint(api_v2)
+
+
+def validate_product(data):
+    errors = []
+    if not data or not str(data.get('title', '')).strip():
+        errors.append("Поле title обов'язкове")
+    price = (data or {}).get('price')
+    if not isinstance(price, (int, float)) or isinstance(price, bool) or price < 0:
+        errors.append("Поле price має бути невід'ємним числом")
+    return errors
+
+
+@app.route('/health', methods=['GET'])
+def health():
+    try:
+        conn = sqlite3.connect(app.config['DATABASE_PATH'], timeout=5)
+        try:
+            cur = conn.cursor()
+            cur.execute('SELECT 1')
+            cur.fetchone()
+        finally:
+            conn.close()
+        return jsonify({'status': 'ok', 'database': 'connected'}), 200
+    except sqlite3.Error as exc:
+        return jsonify({'status': 'error', 'database': 'disconnected', 'detail': str(exc)}), 500
 
 
 @app.route('/')
 def index():
     return render_template('index.html', title='Головна')
-
-@app.route("/health")
-def health():
-    return {"status": "ok"}, 200
-
-
 
 
 @app.route('/about')
@@ -63,14 +83,16 @@ def contact():
         email = request.form.get('email')
         message = request.form.get('message')
 
-        conn = sqlite3.connect(app.config['DATABASE'])
-        cursor = conn.cursor()
-        cursor.execute(
-            "INSERT INTO feedback (name, email, message) VALUES (?, ?, ?)",
-            (name, email, message),
-        )
-        conn.commit()
-        conn.close()
+        conn = sqlite3.connect(app.config['DATABASE_PATH'])
+        try:
+            cursor = conn.cursor()
+            cursor.execute(
+                "INSERT INTO feedback (name, email, message) VALUES (?, ?, ?)",
+                (name, email, message),
+            )
+            conn.commit()
+        finally:
+            conn.close()
 
         return redirect(url_for('contact'))
 
@@ -88,6 +110,7 @@ def bad_request(error):
         }
     }), 400
 
+
 @app.errorhandler(404)
 def not_found(error):
     return jsonify({
@@ -97,6 +120,7 @@ def not_found(error):
             "details": error.description if hasattr(error, 'description') else "Ресурс не знайдено"
         }
     }), 404
+
 
 @app.errorhandler(405)
 def method_not_allowed(error):
@@ -108,6 +132,7 @@ def method_not_allowed(error):
         }
     }), 405
 
+
 @app.errorhandler(500)
 def internal_server_error(error):
     return jsonify({
@@ -118,5 +143,7 @@ def internal_server_error(error):
         }
     }), 500
 
-if __name__ == "__main__":
-    app.run(host="0.0.0.0", port=5000, debug=False)
+
+if __name__ == '__main__':
+    debug_mode = os.environ.get('FLASK_DEBUG', '0') == '1'
+    app.run(host='0.0.0.0', port=5000, debug=debug_mode)

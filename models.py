@@ -1,11 +1,18 @@
+import os
 import sqlite3
 from flask import current_app, g
 
 
 def get_db():
-    """Створює з'єднання з базою даних для поточного запиту"""
     if 'db' not in g:
-        db_path = current_app.config.get('DATABASE', 'db.sqlite')
+        db_path = (
+            current_app.config.get('DATABASE_PATH')
+            or current_app.config.get('DATABASE')
+            or os.environ.get('DATABASE_PATH', 'db.sqlite')
+        )
+        db_dir = os.path.dirname(db_path)
+        if db_dir:
+            os.makedirs(db_dir, exist_ok=True)
         g.db = sqlite3.connect(db_path)
         g.db.row_factory = sqlite3.Row  # Дозволяє читати рядки як словники
         g.db.execute('PRAGMA foreign_keys = ON')  # Увімкнення зовнішніх ключів
@@ -13,14 +20,12 @@ def get_db():
 
 
 def close_db(e=None):
-    """Закриває з'єднання з базою даних після завершення запиту"""
     db = g.pop('db', None)
     if db is not None:
         db.close()
 
 
 def init_db(app):
-    """Створює всі необхідні таблиці в базі даних, якщо їх ще немає"""
     with app.app_context():
         db = get_db()
 
@@ -74,7 +79,7 @@ def init_db(app):
             )
         ''')
 
-        # 5. Таблиця категорій (Твоя таблиця для Рівня 2)
+        # 5. Таблиця категорій
         db.execute('''
             CREATE TABLE IF NOT EXISTS categories (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
