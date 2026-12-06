@@ -1,42 +1,50 @@
 {% extends "base.html" %}
 
+{% block title %}Мої замовлення — Web Studio{% endblock %}
+
 {% block content %}
 <div class="max-w-4xl mx-auto py-4 sm:py-6 space-y-8">
     <div class="text-center">
         <span class="inline-flex items-center gap-2 bg-rose-100/90 text-rose-700 border border-rose-200 text-xs font-semibold uppercase tracking-wider px-4 py-1.5 rounded-full mb-3.5">
-            <span class="w-2 h-2 rounded-full bg-rose-400"></span>
+            <span class="w-2 h-2 rounded-full bg-rose-500" aria-hidden="true"></span>
             Кабінет клієнта
         </span>
         <h1 class="text-3xl sm:text-4xl font-bold tracking-tight text-stone-900">Мої замовлення</h1>
     </div>
-    
+
     {% if orders %}
+    {% set ns = namespace(total=0) %}
+    {% for order in orders %}
+        {% set ns.total = ns.total + (order[2]|float) %}
+    {% endfor %}
+
     <div class="bg-white shadow-sm rounded-[1.75rem] overflow-hidden border border-rose-100">
         <div class="overflow-x-auto">
             <table class="w-full text-left border-collapse">
                 <thead>
-                    <tr class="bg-gradient-to-r from-rose-100/90 to-pink-100/80 text-rose-950 text-xs uppercase tracking-wider border-b border-rose-200/80">
-                        <th class="py-4 px-5 font-bold">№</th>
-                        <th class="py-4 px-5 font-bold">Назва послуги</th>
-                        <th class="py-4 px-5 font-bold">Ціна</th>
-                        <th class="py-4 px-5 font-bold">Статус</th>
-                        <th class="py-4 px-5 font-bold text-center">Дії</th>
+                    <tr class="bg-gradient-to-r from-rose-100/90 to-rose-50 text-rose-950 text-xs uppercase tracking-wider border-b border-rose-200/80">
+                        <th scope="col" class="py-4 px-5 font-bold">№</th>
+                        <th scope="col" class="py-4 px-5 font-bold">Назва послуги</th>
+                        <th scope="col" class="py-4 px-5 font-bold">Ціна</th>
+                        <th scope="col" class="py-4 px-5 font-bold">Статус</th>
+                        <th scope="col" class="py-4 px-5 font-bold text-center">Дії</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-rose-100/80">
                     {% for order in orders %}
                     <tr class="hover:bg-rose-50/50 text-stone-700 transition">
-                        <td class="py-4 px-5 font-semibold text-stone-500">#{{ order[0] }}</td>
+                        <td class="py-4 px-5 font-semibold text-stone-600 whitespace-nowrap">#{{ order[0] }}</td>
                         <td class="py-4 px-5 font-semibold text-stone-900">{{ order[1] }}</td>
-                        <td class="py-4 px-5 font-bold text-rose-600">{{ order[2] }} ₴</td>
-                        <td class="py-4 px-5">
+                        <td class="py-4 px-5 font-bold text-rose-600 whitespace-nowrap">{{ order[2] }} ₴</td>
+                        <td class="py-4 px-5 whitespace-nowrap">
                             <span class="inline-flex items-center bg-rose-100/90 text-rose-800 border border-rose-200/70 text-xs px-3 py-1 rounded-full font-semibold">
                                 {{ order[3] }}
                             </span>
                         </td>
-                        <td class="py-4 px-5 text-center">
-                            <form action="{{ url_for('shop.delete_order', order_id=order[0]) }}" method="POST" class="inline">
-                                <button type="submit" class="text-red-600 hover:text-red-700 text-xs sm:text-sm font-semibold bg-red-50 hover:bg-red-100 border border-red-200/70 px-3.5 py-1.5 rounded-full transition">
+                        <td class="py-4 px-5 text-center whitespace-nowrap">
+                            <form action="{{ url_for('shop.delete_order', order_id=order[0]) }}" method="POST" class="inline cancel-order-form">
+                                <button type="submit"
+                                        class="text-red-600 hover:text-red-700 text-xs sm:text-sm font-semibold bg-red-50 hover:bg-red-100 border border-red-200/70 px-3.5 py-1.5 rounded-full focus:outline-none focus:ring-2 focus:ring-red-200 transition cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed">
                                     Скасувати
                                 </button>
                             </form>
@@ -47,21 +55,37 @@
             </table>
         </div>
     </div>
-    
-    <div class="bg-rose-50/50 p-6 rounded-[1.75rem] border border-rose-100 shadow-xs flex flex-col sm:flex-row justify-between items-center gap-4">
-        <span class="text-stone-600 font-medium">Всього замовлень: <strong class="text-stone-900">{{ orders|length }}</strong></span>
-        <a href="{{ url_for('shop.services') }}" class="inline-flex items-center justify-center bg-rose-500 text-white font-semibold px-7 py-3 rounded-full shadow-md shadow-rose-200/80 hover:bg-rose-600 transition">
+
+    <div class="bg-rose-50/60 p-6 rounded-[1.75rem] border border-rose-100 shadow-xs flex flex-col sm:flex-row justify-between items-center gap-4">
+        <div class="flex flex-wrap items-center justify-center sm:justify-start gap-x-6 gap-y-2 text-stone-700 font-medium">
+            <span>Всього замовлень: <strong class="text-stone-900">{{ orders|length }}</strong></span>
+            <span>Загальна сума: <strong class="text-rose-600">{{ ns.total|round(2) }} ₴</strong></span>
+        </div>
+        <a href="{{ url_for('shop.services') }}"
+           class="inline-flex items-center justify-center bg-rose-500 text-white font-semibold px-7 py-3 rounded-full shadow-md shadow-rose-200/80 hover:bg-rose-600 focus:outline-none focus:ring-2 focus:ring-rose-300 transition">
             Додати ще послуги
         </a>
     </div>
-
     {% else %}
-    <div class="text-center bg-gradient-to-b from-rose-50/70 to-white p-12 rounded-[2rem] border border-rose-100 shadow-xs">
-        <p class="text-stone-500 mb-6 text-lg">У вас поки немає замовлень.</p>
-        <a href="{{ url_for('shop.services') }}" class="inline-flex items-center justify-center bg-rose-500 text-white font-semibold px-8 py-3.5 rounded-full shadow-md shadow-rose-200/80 hover:bg-rose-600 transition">
+    <div class="text-center bg-gradient-to-b from-rose-50/70 to-white p-12 rounded-[2rem] border border-rose-100 shadow-xs space-y-6">
+        <p class="text-stone-600 text-lg">У вас поки немає замовлень.</p>
+        <a href="{{ url_for('shop.services') }}"
+           class="inline-flex items-center justify-center bg-rose-500 text-white font-semibold px-8 py-3.5 rounded-full shadow-md shadow-rose-200/80 hover:bg-rose-600 focus:outline-none focus:ring-2 focus:ring-rose-300 transition">
             Перейти до каталогу послуг
         </a>
     </div>
     {% endif %}
 </div>
+
+<script>
+document.querySelectorAll('.cancel-order-form').forEach((form) => {
+    form.addEventListener('submit', () => {
+        const btn = form.querySelector('button[type="submit"]');
+        if (btn && !btn.disabled) {
+            btn.disabled = true;
+            btn.textContent = 'Скасування...';
+        }
+    });
+});
+</script>
 {% endblock %}
