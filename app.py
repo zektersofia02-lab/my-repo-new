@@ -1,12 +1,13 @@
+import os
 from flask import Flask, render_template, request, redirect, url_for, jsonify
-from flasgger import Swagger  # <--- Додаємо Swagger (для документації /apidocs/)
+from flasgger import Swagger
 import sqlite3
 
 from models import init_db, close_db
 from routes.shop import shop_bp
 from routes.admin import admin_bp
-from routes.v1 import api_v1  # <--- Новий Blueprint версії API v1
-from routes.v2 import api_v2  # <--- Новий Blueprint версії API v2
+from routes.v1 import api_v1
+from routes.v2 import api_v2
 
 app = Flask(__name__)
 
@@ -14,8 +15,8 @@ from flask_cors import CORS
 
 CORS(app, resources={r"/api/*": {"origins": "*"}})
 
-# ДОДАЄМО СЕКРЕТНИЙ КЛЮЧ ДЛЯ РОБОТИ ПОВІДОМЛЕНЬ ТА СЕСІЙ
-app.secret_key = 'super-secret-key-12345'
+# Безпечне завантаження секретного ключа через змінні оточення
+app.secret_key = os.environ.get('SECRET_KEY', 'super-secret-key-12345')
 
 app.config['DATABASE'] = 'db.sqlite'
 
@@ -26,11 +27,9 @@ app.teardown_appcontext(close_db)
 # Підключаємо Swagger UI (буде доступний за адресою /apidocs/)
 swagger = Swagger(app)
 
-# Реєструємо існуючі маршрути
+# Реєструємо маршрути та Blueprint-и
 app.register_blueprint(shop_bp) 
 app.register_blueprint(admin_bp)
-
-# Реєструємо версії REST API (/api/v1/... та /api/v2/...)
 app.register_blueprint(api_v1)
 app.register_blueprint(api_v2)
 
@@ -42,8 +41,6 @@ def index():
 @app.route("/health")
 def health():
     return {"status": "ok"}, 200
-
-
 
 
 @app.route('/about')
