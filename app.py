@@ -1,4 +1,4 @@
-from flask import Flask, render_template, jsonify, request, redirect, url_for
+from flask import Flask, render_template, request, redirect, url_for, jsonify
 from flasgger import Swagger  # <--- Додаємо Swagger (для документації /apidocs/)
 import sqlite3
 
@@ -44,8 +44,6 @@ def health():
     return {"status": "ok"}, 200
 
 
-if __name__ == "__main__":
-    app.run(host="0.0.0.0", port=5000, debug=False)
 
 
 @app.route('/about')
@@ -120,6 +118,5 @@ def internal_server_error(error):
         }
     }), 500
 
-
-if __name__ == '__main__':
-    app.run(debug=True)
+if __name__ == "__main__":
+    app.run(host="0.0.0.0", port=5000, debug=False)

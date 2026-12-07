@@ -1,26 +1,44 @@
 {% extends "base.html" %}
 
+{% block title %}Про нас — Web Studio{% endblock %}
+
 {% block content %}
 <div class="py-4 sm:py-6">
-    <section class="bg-gradient-to-b from-rose-50/80 via-white to-pink-50/40 rounded-[2rem] p-7 sm:p-12 md:p-14 border border-rose-200/80 shadow-sm text-center">
+    <section class="bg-gradient-to-b from-rose-50/80 via-white to-rose-50/40 rounded-[2rem] p-7 sm:p-12 md:p-14 border border-rose-200/80 shadow-sm text-center">
         <span class="inline-flex items-center gap-2 bg-rose-100/90 text-rose-700 border border-rose-200 text-xs font-semibold uppercase tracking-wider px-4 py-1.5 rounded-full mb-5">
-            <span class="w-2 h-2 rounded-full bg-rose-400"></span>
+            <span class="w-2 h-2 rounded-full bg-rose-500" aria-hidden="true"></span>
             Про нашу компанію
         </span>
         <h1 class="text-3xl sm:text-4xl md:text-5xl font-bold tracking-tight text-stone-900 mb-5">Хто ми такі</h1>
         <p class="text-base sm:text-lg text-stone-600 max-w-3xl mx-auto leading-relaxed mb-10">
-            Ми — команда розробників, яка створює сучасні вебзастосунки з використанням Flask та Tailwind CSS. 
-            Проєкт розроблено в рамках лабораторної роботи №3 з вебпроєктування.
+            Ми — команда розробників, яка створює сучасні вебзастосунки з використанням Flask та Tailwind CSS.
+            Проєкт розроблено в рамках лабораторної роботи з вебпроєктування.
         </p>
+
         <div class="grid grid-cols-1 md:grid-cols-2 gap-6 sm:gap-8 text-left">
             <div class="bg-white rounded-[1.75rem] p-6 sm:p-8 border border-rose-100 shadow-xs transition duration-200 hover:-translate-y-1 hover:shadow-md">
-                <h3 class="text-lg sm:text-xl font-bold text-rose-900 mb-2.5">🚀 Наша місія</h3>
-                <p class="text-sm sm:text-base text-stone-600 leading-relaxed">Розробка чистих, швидких та адаптивних веб-інтерфейсів для вирішення реальних бізнес-задач.</p>
+                <h2 class="text-lg sm:text-xl font-bold text-rose-900 mb-2.5">🚀 Наша місія</h2>
+                <p class="text-sm sm:text-base text-stone-600 leading-relaxed">
+                    Розробка чистих, швидких та адаптивних веб-інтерфейсів для вирішення реальних бізнес-задач.
+                </p>
             </div>
-            <div class="bg-white rounded-[1.75rem] p-6 sm:p-8 border border-pink-100 shadow-xs transition duration-200 hover:-translate-y-1 hover:shadow-md">
-                <h3 class="text-lg sm:text-xl font-bold text-pink-900 mb-2.5">🛠️ Використані технології</h3>
-                <p class="text-sm sm:text-base text-stone-600 leading-relaxed">Python 3.12, Flask framework, Jinja2 шаблонізатор, Tailwind CSS v4 та Git.</p>
+            <div class="bg-white rounded-[1.75rem] p-6 sm:p-8 border border-rose-100 shadow-xs transition duration-200 hover:-translate-y-1 hover:shadow-md">
+                <h2 class="text-lg sm:text-xl font-bold text-rose-900 mb-2.5">🛠️ Використані технології</h2>
+                <p class="text-sm sm:text-base text-stone-600 leading-relaxed">
+                    Python, Flask, Jinja2, SQLite, Tailwind CSS та Git.
+                </p>
             </div>
+        </div>
+
+        <div class="mt-10 flex flex-wrap justify-center gap-4">
+            <a href="{{ url_for('shop.services') }}"
+               class="inline-flex items-center justify-center bg-rose-500 text-white font-semibold px-6 py-2.5 rounded-full shadow-sm shadow-rose-200/80 hover:bg-rose-600 focus:outline-none focus:ring-2 focus:ring-rose-300 transition">
+                Переглянути послуги
+            </a>
+            <a href="{{ url_for('contact') }}"
+               class="inline-flex items-center justify-center bg-white text-stone-700 border border-rose-200 font-medium px-6 py-2.5 rounded-full hover:bg-rose-50 hover:text-rose-600 focus:outline-none focus:ring-2 focus:ring-rose-300 transition">
+                Зв'язатися з нами
+            </a>
         </div>
     </section>
 </div>

@@ -9,15 +9,69 @@
         </span>
         <h1 class="text-3xl sm:text-4xl md:text-5xl font-bold tracking-tight text-stone-900 mb-6">Наші послуги</h1>
         
-        <!-- Пошук послуг -->
-        <form method="GET" action="{{ url_for('shop.services') }}" class="max-w-md mx-auto flex flex-col sm:flex-row gap-2.5">
-            <input type="text" name="q" value="{{ search_query }}" placeholder="Пошук послуги..." 
-                   class="w-full px-4 py-2.5 bg-white border border-rose-200 rounded-full text-stone-800 placeholder:text-stone-400 focus:ring-2 focus:ring-rose-300 focus:border-rose-400 focus:outline-none transition">
-            <button type="submit" class="bg-rose-500 text-white font-semibold px-6 py-2.5 rounded-full shadow-sm shadow-rose-200/80 hover:bg-rose-600 transition shrink-0">
-                Знайти
+        <!-- Пошук та фільтрація послуг -->
+        <form method="GET" action="{{ url_for('shop.services') }}" class="max-w-2xl mx-auto flex flex-col sm:flex-row flex-wrap items-center justify-center gap-2.5">
+            <label for="q" class="sr-only">Пошук послуги</label>
+            <input id="q" type="text" name="q" value="{{ search_query or '' }}" placeholder="Пошук послуги..."
+                   class="w-full sm:flex-1 min-w-[180px] px-4 py-2.5 bg-white border border-rose-200 rounded-full text-stone-800 placeholder:text-stone-400 focus:ring-2 focus:ring-rose-300 focus:border-rose-400 focus:outline-none transition">
+
+            <label for="min_price" class="sr-only">Ціна від</label>
+            <input id="min_price" type="number" step="any" min="0" name="min_price" value="{{ min_price or '' }}" placeholder="Ціна від"
+                   class="w-full sm:w-28 px-4 py-2.5 bg-white border border-rose-200 rounded-full text-stone-800 placeholder:text-stone-400 focus:ring-2 focus:ring-rose-300 focus:border-rose-400 focus:outline-none transition">
+
+            <label for="max_price" class="sr-only">Ціна до</label>
+            <input id="max_price" type="number" step="any" min="0" name="max_price" value="{{ max_price or '' }}" placeholder="Ціна до"
+                   class="w-full sm:w-28 px-4 py-2.5 bg-white border border-rose-200 rounded-full text-stone-800 placeholder:text-stone-400 focus:ring-2 focus:ring-rose-300 focus:border-rose-400 focus:outline-none transition">
+
+            <button type="submit" class="w-full sm:w-auto bg-rose-500 text-white font-semibold px-6 py-2.5 rounded-full shadow-sm shadow-rose-200/80 hover:bg-rose-600 focus:ring-2 focus:ring-rose-300 focus:outline-none transition shrink-0 cursor-pointer">
+                Застосувати
             </button>
+
+            {% if search_query or min_price or max_price %}
+            <a href="{{ url_for('shop.services') }}"
+               class="w-full sm:w-auto text-center bg-white text-rose-600 border border-rose-200 font-medium px-4 py-2.5 rounded-full hover:bg-rose-50 transition shrink-0">
+                Скинути
+            </a>
+            {% endif %}
         </form>
+
+        {% if filter_error %}
+        <div role="alert" class="max-w-xl mx-auto mt-4 bg-red-50 border border-red-200 text-red-700 text-sm px-4 py-3 rounded-2xl">
+            {{ filter_error }}
+        </div>
+        {% endif %}
     </div>
+
+    <!-- Статистика по всіх послугах -->
+    {% if stats %}
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-white border border-rose-100 rounded-2xl p-4 text-center shadow-2xs">
+            <div class="text-xs uppercase tracking-wider text-stone-500 font-semibold mb-1">Всього послуг</div>
+            <div class="text-2xl font-bold text-stone-900">{{ stats.total_count }}</div>
+        </div>
+
+        <div class="bg-white border border-rose-100 rounded-2xl p-4 text-center shadow-2xs">
+            <div class="text-xs uppercase tracking-wider text-stone-500 font-semibold mb-1">Мін. ціна</div>
+            <div class="text-2xl font-bold text-rose-600">
+                {{ stats.min_price ~ ' ₴' if stats.min_price is not none else '—' }}
+            </div>
+        </div>
+
+        <div class="bg-white border border-rose-100 rounded-2xl p-4 text-center shadow-2xs">
+            <div class="text-xs uppercase tracking-wider text-stone-500 font-semibold mb-1">Макс. ціна</div>
+            <div class="text-2xl font-bold text-rose-600">
+                {{ stats.max_price ~ ' ₴' if stats.max_price is not none else '—' }}
+            </div>
+        </div>
+
+        <div class="bg-white border border-rose-100 rounded-2xl p-4 text-center shadow-2xs">
+            <div class="text-xs uppercase tracking-wider text-stone-500 font-semibold mb-1">Середня ціна</div>
+            <div class="text-2xl font-bold text-stone-900">
+                {{ stats.avg_price ~ ' ₴' if stats.avg_price is not none else '—' }}
+            </div>
+        </div>
+    </div>
+    {% endif %}
 
     <!-- Сітка карток послуг із Tailwind -->
     <div class="grid grid-cols-1 md:grid-cols-3 gap-6 sm:gap-8">
@@ -29,18 +83,38 @@
             </div>
             <div class="pt-4 border-t border-rose-100/90">
                 <div class="text-2xl font-bold text-rose-600 mb-4">{{ service['price'] }} ₴</div>
-                <form action="{{ url_for('shop.make_order', product_id=service['id']) }}" method="POST">
-                    <button type="submit" class="w-full bg-rose-500 text-white font-semibold py-2.5 px-5 rounded-full shadow-sm shadow-rose-200/70 hover:bg-rose-600 transition">
+                <form action="{{ url_for('shop.make_order', product_id=service['id']) }}" method="POST" class="order-form">
+                    <button type="submit" class="w-full bg-rose-500 text-white font-semibold py-2.5 px-5 rounded-full shadow-sm shadow-rose-200/70 hover:bg-rose-600 focus:ring-2 focus:ring-rose-300 focus:outline-none transition cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed">
                         Замовити
                     </button>
                 </form>
             </div>
         </div>
         {% else %}
-        <div class="col-span-full text-center bg-rose-50/50 border border-rose-100 rounded-[1.75rem] py-10 px-6">
-            <p class="text-stone-500 text-base">За вашим запитом нічого не знайдено.</p>
+        <div class="col-span-full text-center bg-rose-50/50 border border-rose-100 rounded-[1.75rem] py-10 px-6 space-y-4">
+            <p class="text-stone-600 text-base">За вашим запитом нічого не знайдено.</p>
+            {% if search_query or min_price or max_price %}
+            <div>
+                <a href="{{ url_for('shop.services') }}"
+                   class="inline-block bg-white text-rose-600 border border-rose-200 font-medium px-5 py-2 rounded-full hover:bg-rose-50 transition">
+                    Скинути фільтри
+                </a>
+            </div>
+            {% endif %}
         </div>
         {% endfor %}
     </div>
 </div>
+
+<script>
+document.querySelectorAll('.order-form').forEach((form) => {
+    form.addEventListener('submit', () => {
+        const btn = form.querySelector('button[type="submit"]');
+        if (btn && !btn.disabled) {
+            btn.disabled = true;
+            btn.textContent = 'Оформлення...';
+        }
+    });
+});
+</script>
 {% endblock %}
